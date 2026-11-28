@@ -63,10 +63,13 @@ h2{font-size:17px;margin:18px 0 4px}
  <div class="chips" id="crumb"></div>
  <div class="map" id="map0"></div>
  <div class="note" id="cap0"></div>
+ <input id="q0" type="search" placeholder="🔍 キーワードで探す(名前・コメント・場所)" style="margin:6px 0">
  <div class="chips" id="cats"></div>
  <div id="spots"></div>
 </section>
 <section id="t1">
+ <input id="q1" type="search" placeholder="🔍 キーワードで探す(タイトル・立ち寄り先)" style="margin-bottom:6px">
+ <div class="chips" id="csort"></div>
  <div class="filters">
   <select id="fp"></select>
   <select id="fg"><option value="">ジャンル 全て</option></select>
@@ -121,10 +124,15 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c
 const yen=n=>n?Number(n).toLocaleString()+"円":"無料";
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let D={spots:[],courses:[],likes:{},names:{},err:"",loaded:false},me=null,mine={s:[],c:[]},status={},sched=lsGet("nagotabi-sched",[[],[],[]]);
-let tab=0,cat="",day=0,pm="jp",sp={p:"",c:"",w:""},zi={};
+let tab=0,cat="",day=0,sortBy="new",pm="jp",sp={p:"",c:"",w:""},zi={};
 const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4000)};
 const jerr=e=>/Invalid login/i.test(e.message)?"メールアドレスかパスワードが違います":/already registered/i.test(e.message)?"このメールアドレスは登録済みです":/at least|weak/i.test(e.message)?"パスワードは8文字以上にしてください":/rate limit/i.test(e.message)?"短時間に操作が多すぎます。しばらくしてからお試しください":e.message;
 const who=u=>esc(D.names[u]||"旅人");
+const hit=(k,a)=>a.some(v=>String(v||"").toLowerCase().includes(k));
+const byPop=t=>(a,b)=>(D.likes[t+b.id]||0)-(D.likes[t+a.id]||0)||String(b.created_at).localeCompare(String(a.created_at));
+const medal=n=>n==1?"🥇 1位":n==2?"🥈 2位":n==3?"🥉 3位":n+"位";
+const rkb=(t,x,n)=>n&&(D.likes[t+x.id]||0)>0?`<span class="tag">${medal(n)}</span>`:"";
+const sortChips=()=>`<button class="chip ${sortBy=="new"?"on":""}" data-sort="new">新着順</button><button class="chip ${sortBy=="pop"?"on":""}" data-sort="pop">🏆 人気順(いいね数)</button>`;
 function nav(){$("nav").innerHTML=TABS.map((t,i)=>`<button class="${i==tab?"on":""}" data-i="${i}"><b>${t[0]}</b>${t[1]}</button>`).join("");
  document.querySelectorAll(".tabs>section").forEach((s,i)=>s.classList.toggle("on",i==tab));
  $("fab").style.display=tab<2?"block":"none";$("fab").textContent=tab?"+ コースを投稿":"+ スポットを投稿"}
@@ -150,11 +158,12 @@ async function ensureProfile(){if(!me)return;const{data}=await sb.from("profiles
  const name=((me.user_metadata&&me.user_metadata.name)||"旅人").slice(0,20),{error}=await sb.from("profiles").insert({id:me.id,name});if(!error)D.names[me.id]=name}
 /* ---- ログイン ---- */
 function authDlg(){const f=$("frm");f.onsubmit=null;
- f.innerHTML=`<h3 style="margin:0">ログイン / 新規登録</h3><label for="a_e">メールアドレス</label><input id="a_e" type="email" autocomplete="email"><label for="a_p">パスワード(8文字以上)</label><input id="a_p" type="password" autocomplete="current-password"><label for="a_n">ニックネーム(新規登録のとき・20文字まで)</label><input id="a_n" maxlength="20"><p class="note">新規登録すると、<a href="terms.html" target="_blank">利用規約</a>と<a href="privacy.html" target="_blank">プライバシーポリシー</a>に同意したものとみなします。</p><p class="note" id="a_m"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="a_in">ログイン</button><button class="btn sub" type="button" id="a_up">新規登録</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
+ f.innerHTML=`<h3 style="margin:0">ログイン / 新規登録</h3><label for="a_e">メールアドレス</label><input id="a_e" type="email" autocomplete="email"><label for="a_p">パスワード(8文字以上)</label><input id="a_p" type="password" autocomplete="current-password"><label for="a_n">ニックネーム(新規登録のとき・20文字まで)</label><input id="a_n" maxlength="20"><p class="note">新規登録すると、<a href="terms.html" target="_blank">利用規約</a>と<a href="privacy.html" target="_blank">プライバシーポリシー</a>に同意したものとみなします。</p><p class="note" id="a_m"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="a_in">ログイン</button><button class="btn sub" type="button" id="a_up">新規登録</button><button class="btn sub" type="button" id="a_fg">パスワードを忘れた</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
  const msg=t=>$("a_m").textContent=t;
  $("a_in").onclick=async()=>{msg("確認中…");const{error}=await sb.auth.signInWithPassword({email:$("a_e").value.trim(),password:$("a_p").value});if(error)msg("ログインできません:"+jerr(error));else $("dlg").close()};
- $("a_up").onclick=async()=>{msg("登録中…");const{data,error}=await sb.auth.signUp({email:$("a_e").value.trim(),password:$("a_p").value,options:{data:{name:$("a_n").value.trim().slice(0,20)||"旅人"}}});
+ $("a_up").onclick=async()=>{if($("a_p").value.length<8){msg("パスワードは8文字以上にしてください");return}msg("登録中…");const{data,error}=await sb.auth.signUp({email:$("a_e").value.trim(),password:$("a_p").value,options:{data:{name:$("a_n").value.trim().slice(0,20)||"旅人"}}});
   if(error)msg("登録できません:"+jerr(error));else if(!data.session)msg("確認メールを送りました。メール内のリンクを開いてから、ログインしてください。");else $("dlg").close()};
+ $("a_fg").onclick=async()=>{const em=$("a_e").value.trim();if(!em){msg("上のメールアドレス欄に入力してから押してください");return}msg("送信中…");const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});msg(error?"送信できません:"+jerr(error):"再設定用のメールを送りました。メール内のリンクを開いてください。届かない場合は迷惑メールフォルダも確認してください。")};
  $("dlg").showModal()}
 function acct(){$("acct").innerHTML=me?`<div class="card row"><div class="grow"><b>${who(me.id)}</b><div class="meta">${esc(me.email||"")}</div></div><button class="btn sub" id="renm">名前変更</button><button class="btn sub" id="lgout">ログアウト</button></div>`:`<div class="card"><h3>ログインして使う</h3><div class="meta">投稿・いいね・踏破記録にはログインが必要です。閲覧はログインなしでできます。</div><p><button class="btn" id="lgin">ログイン / 新規登録</button></p></div>`;
  $("prof").style.display=me?"block":"none";
@@ -163,11 +172,11 @@ function acct(){$("acct").innerHTML=me?`<div class="card row"><div class="grow">
  if($("renm"))$("renm").onclick=async()=>{const n=(prompt("新しいニックネーム(20文字まで)",D.names[me.id]||"")||"").trim().slice(0,20);if(!n)return;const{error}=await sb.from("profiles").update({name:n}).eq("id",me.id);if(error)toast(error.message);else{D.names[me.id]=n;render()}}}
 /* ---- カード ---- */
 function heart(t,id){const on=mine[t].includes(id);return `<button class="heart ${on?"on":""}" data-h="${t}${id}" aria-label="いいね・保存">${on?"♥":"♡"}</button>`}
-const acts=(t,x)=>`<div class="meta">投稿者:${who(x.user_id)}<button class="lnk" data-rep="${t}${x.id}">通報</button>${me&&me.id==x.user_id?`<button class="lnk" data-del="${t}${x.id}">削除</button>`:""}</div>`;
-function spotCard(s){const im=s.img_url&&String(s.img_url).startsWith("https://");return `<div class="card row"><div class="ph">${im?`<img src="${esc(s.img_url)}" loading="lazy" alt="">`:EMO[s.cat]}</div>
- <div class="grow"><h3>${esc(s.name)}</h3><div class="meta"><span class="tag">${esc(s.cat)}</span>${pf(s.pref)} ${esc(s.place)} ・ ${yen(s.cost)}</div><div>${esc(s.note)}</div>${acts("s",s)}</div>
+const acts=(t,x)=>`<div class="meta">投稿者:${who(x.user_id)}<button class="lnk" data-rep="${t}${x.id}">通報</button>${me&&me.id==x.user_id?`<button class="lnk" data-edit="${t}${x.id}">編集</button><button class="lnk" data-del="${t}${x.id}">削除</button>`:""}</div>`;
+function spotCard(s,rk){const im=s.img_url&&String(s.img_url).startsWith("https://");return `<div class="card row"><div class="ph">${im?`<img src="${esc(s.img_url)}" loading="lazy" alt="">`:EMO[s.cat]}</div>
+ <div class="grow"><h3>${rkb("s",s,rk)}${esc(s.name)}</h3><div class="meta"><span class="tag">${esc(s.cat)}</span>${pf(s.pref)} ${esc(s.place)} ・ ${yen(s.cost)}</div><div>${esc(s.note)}</div>${acts("s",s)}</div>
  <div style="text-align:center">${heart("s",s.id)}<div class="meta">${D.likes["s"+s.id]||0}</div></div></div>`}
-function courseCard(c){const st=Array.isArray(c.stops)?c.stops:[];return `<div class="card"><div class="row"><div class="grow"><h3>${esc(c.title)}</h3>
+function courseCard(c,rk){const st=Array.isArray(c.stops)?c.stops:[];return `<div class="card"><div class="row"><div class="grow"><h3>${rkb("c",c,rk)}${esc(c.title)}</h3>
  <div class="meta"><span class="tag">${esc(c.genre)}</span>${pf(c.pref)} ${esc(c.place)} ・ ${c.days==1?"日帰り":c.days+"日間"} ・ 予算${yen(c.budget)}</div>${acts("c",c)}</div>
  <div style="text-align:center">${heart("c",c.id)}<div class="meta">${D.likes["c"+c.id]||0}</div></div></div>
  <ol class="stops">${st.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`}
@@ -181,12 +190,14 @@ function render(){
   const cr=["日本"];if(sp.p)cr.push(pf(sp.p));if(sp.c)cr.push(sp.c);if(sp.w)cr.push(sp.w);
   $("crumb").innerHTML=cr.map((x,i)=>`<button class="chip ${i==cr.length-1?"on":""}" data-cr="${i}">${x}</button>`).join("");
   $("cap0").textContent=!sp.p?"都道府県をタップして絞り込み(もう一度タップで解除)":sp.c=="名古屋市"?"区をタップして絞り込み":"市区をタップして絞り込み"+(sp.p=="愛知"?"(名古屋市は区別に切り替わります)":"")+"。ない市町村は「その他」";
-  $("cats").innerHTML=["全て",...CATS].map(c=>`<button class="chip ${(c=="全て"?"":c)==cat?"on":""}" data-c="${c}">${c}</button>`).join("")+`<button class="chip" data-ref="1">↻ 更新</button>`;
-  const l=D.spots.filter(s=>inSel(s)&&(!cat||s.cat==cat));
-  $("spots").innerHTML=l.length?l.map(spotCard).join(""):empty(`${cr[cr.length-1]}の投稿はまだありません。最初の1件を投稿しましょう。`)}
- if(tab==1){const b=+$("fb").value,d=+$("fd").value,g=$("fg").value,q=$("fp").value;
-  const l=D.courses.filter(c=>(!q||c.pref==pk(q))&&(!b||c.budget<=b)&&(!d||(d==3?c.days>=3:c.days==d))&&(!g||c.genre==g));
-  $("courses").innerHTML=l.length?l.map(courseCard).join(""):empty("条件に合うモデルコースがありません。")}
+  $("cats").innerHTML=["全て",...CATS].map(c=>`<button class="chip ${(c=="全て"?"":c)==cat?"on":""}" data-c="${c}">${c}</button>`).join("")+`${sortChips()}<button class="chip" data-ref="1">↻ 更新</button>`;
+  const kw=($("q0").value||"").trim().toLowerCase();let l=D.spots.filter(s=>(kw?hit(kw,[s.name,s.note,s.place,pf(s.pref),s.cat]):inSel(s))&&(!cat||s.cat==cat));if(sortBy=="pop")l=l.slice().sort(byPop("s"));
+  if(kw)$("cap0").textContent="キーワード検索中:地図の絞り込みは使わず、全国から探します";
+  $("spots").innerHTML=l.length?l.map((s,i)=>spotCard(s,sortBy=="pop"?i+1:0)).join(""):empty(kw?`「${esc(kw)}」に合う投稿がありません。`:`${cr[cr.length-1]}の投稿はまだありません。最初の1件を投稿しましょう。`)}
+ if(tab==1){const kw=($("q1").value||"").trim().toLowerCase(),b=+$("fb").value,d=+$("fd").value,g=$("fg").value,q=$("fp").value;
+  let l=D.courses.filter(c=>(!q||c.pref==pk(q))&&(!b||c.budget<=b)&&(!d||(d==3?c.days>=3:c.days==d))&&(!g||c.genre==g)&&(!kw||hit(kw,[c.title,c.place,pf(c.pref),c.genre,...(Array.isArray(c.stops)?c.stops:[])])));if(sortBy=="pop")l=l.slice().sort(byPop("c"));
+  $("csort").innerHTML=sortChips();
+  $("courses").innerHTML=l.length?l.map((c,i)=>courseCard(c,sortBy=="pop"?i+1:0)).join(""):empty("条件に合うモデルコースがありません。")}
  if(tab==2){$("days").innerHTML=sched.map((_,i)=>`<button class="chip ${i==day?"on":""}" data-d="${i}">${i+1}日目</button>`).join("")+`<button class="chip" id="addDay">+ 日を追加</button>`;
   const it=sched[day].slice().sort((a,b)=>a.t.localeCompare(b.t));
   $("sched").innerHTML=it.length?it.map(x=>`<div class="card row"><b style="width:52px">${esc(x.t)}</b><div class="grow">${esc(x.p)}</div><button class="heart" data-x="${sched[day].indexOf(x)}" aria-label="削除">✕</button></div>`).join(""):`<div class="empty">${day+1}日目の予定はまだありません。(この端末に保存されます)</div>`}
@@ -198,7 +209,7 @@ function render(){
   drawMap("map3",M,n=>status[n]||0,async n=>{const v=((status[n]||0)+1)%4,old=status[n]||0;status[n]=v;$("cap3").textContent=`${jp?pf(n):n}:${ST[v]}`;render();
    const{error}=await sb.from("region_status").upsert({user_id:me.id,region:n,level:v},{onConflict:"user_id,region"});if(error){status[n]=old;toast("保存できませんでした");render()}});
   const fs=D.spots.filter(s=>mine.s.includes(s.id)),fc=D.courses.filter(c=>mine.c.includes(c.id));
-  $("favs").innerHTML=(fs.map(spotCard).join("")+fc.map(courseCard).join(""))||`<div class="empty">気になるスポットやコースの ♡ をタップすると、ここに集まります。</div>`}
+  $("favs").innerHTML=(fs.map(s=>spotCard(s)).join("")+fc.map(c=>courseCard(c)).join(""))||`<div class="empty">気になるスポットやコースの ♡ をタップすると、ここに集まります。</div>`}
 }
 /* ---- 操作 ---- */
 async function toggleLike(t,id){if(!me){authDlg();return}
@@ -212,6 +223,8 @@ document.addEventListener("click",async e=>{const q=s=>e.target.closest(s);
   const{error}=await sb.from("reports").insert({user_id:me.id,kind:t=="s"?"spot":"course",target_id:id,reason:r.slice(0,200)});toast(error?"通報できませんでした":"通報しました。ご協力ありがとうございます");return}
  if(x=q("[data-del]")){if(!confirm("この投稿を削除しますか?"))return;const t=x.dataset.del[0],id=+x.dataset.del.slice(1);
   const{error}=await sb.from(t=="s"?"spots":"courses").delete().eq("id",id);if(error)toast(error.message);else{await loadPub();render();toast("削除しました")}return}
+ if(x=q("[data-sort]")){sortBy=x.dataset.sort;render();return}
+ if(x=q("[data-edit]")){editPost(x.dataset.edit[0],+x.dataset.edit.slice(1));return}
  if(q("[data-ref]")){await loadPub();render();return}
  if(x=q("[data-c]")){cat=x.dataset.c=="全て"?"":x.dataset.c;render();return}
  if(x=q("[data-cr]")){const i=+x.dataset.cr;if(i<1)sp.p="";if(i<2)sp.c="";if(i<3)sp.w="";render();return}
@@ -220,11 +233,11 @@ document.addEventListener("click",async e=>{const q=s=>e.target.closest(s);
  if(x=q("[data-x]")){sched[day].splice(+x.dataset.x,1);lsSet("nagotabi-sched",sched);render();return}
  if(e.target.id=="addDay"){sched.push([]);day=sched.length-1;lsSet("nagotabi-sched",sched);render()}});
 $("fp").innerHTML=`<option value="">都道府県 全て</option>`+PN.map(n=>`<option>${pf(n)}</option>`).join("");
-["fp","fb","fd","fg"].forEach(i=>$(i).onchange=render);
+["fp","fb","fd","fg"].forEach(i=>$(i).onchange=render);["q0","q1"].forEach(i=>$(i).oninput=render);
 $("fg").innerHTML+=GEN.map(g=>`<option>${g}</option>`).join("");
 const NOTE="投稿内容は全員に公開されます。人の顔がはっきり写った写真や、他の人の文章・写真の無断転載は投稿しないでください。";
-function form(title,fields,ok,note){const f=$("frm");f.innerHTML=`<h3 style="margin:0">${title}</h3>`+fields.map(x=>`<label for="f_${x.k}">${x.l}</label>`+(x.t=="sel"?`<select id="f_${x.k}">${x.o.map(o=>`<option ${o==x.v?"selected":""}>${o}</option>`).join("")}</select>`:x.t=="area"?`<textarea id="f_${x.k}" rows="4" placeholder="${x.ph||""}"></textarea>`:`<input id="f_${x.k}" type="${x.t||"text"}" ${x.t=="file"?'accept="image/*"':""} placeholder="${x.ph||""}" ${x.v!=null?`value="${esc(x.v)}"`:""}>`)).join("")+(note?`<p class="note">${note}</p>`:"")+
- `<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" value="ok">投稿する</button><button class="btn sub" value="x" formnovalidate>キャンセル</button></div>`;
+function form(title,fields,ok,note,btn){const f=$("frm");f.innerHTML=`<h3 style="margin:0">${title}</h3>`+fields.map(x=>`<label for="f_${x.k}">${x.l}</label>`+(x.t=="sel"?`<select id="f_${x.k}">${x.o.map(o=>`<option ${o==x.v?"selected":""}>${o}</option>`).join("")}</select>`:x.t=="area"?`<textarea id="f_${x.k}" rows="4" placeholder="${x.ph||""}">${esc(x.v||"")}</textarea>`:`<input id="f_${x.k}" type="${x.t||"text"}" ${x.t=="file"?'accept="image/*"':""} placeholder="${x.ph||""}" ${x.v!=null?`value="${esc(x.v)}"`:""}>`)).join("")+(note?`<p class="note">${note}</p>`:"")+
+ `<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" value="ok">${btn||"投稿する"}</button><button class="btn sub" value="x" formnovalidate>キャンセル</button></div>`;
  f.onsubmit=async e=>{if(e.submitter.value!="ok")return;const v={};for(const x of fields){const el=$("f_"+x.k);v[x.k]=x.t=="file"?await shrink(el.files[0]):el.value}ok(v)};$("dlg").showModal()}
 function shrink(f){return new Promise(r=>{if(!f)return r("");const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.78))};im.onerror=()=>r("");im.src=u})}
 async function upImg(d){const blob=await (await fetch(d)).blob(),path=`${me.id}/${Date.now()}.jpg`;
@@ -245,6 +258,19 @@ $("addItem").onclick=()=>{form("予定を追加",[{k:"t",l:"時刻",t:"time",v:"
 $("pubSched").onclick=()=>{const st=sched.flatMap((d,i)=>d.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(x=>(sched.length>1?`${i+1}日目 `:"")+x.t+" "+x.p));
  if(!st.length){toast("予定がありません");return}if(!me){authDlg();return}
  form("モデルコースとして掲載",[{k:"title",l:"タイトル"},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:"愛知県"},{k:"place",l:"メインの市区町村",ph:"例:名古屋市中区"},{k:"budget",l:"予算(円)",t:"number",v:5000},{k:"genre",l:"ジャンル",t:"sel",o:GEN}],v=>pubC({...v,days:sched.length,stops:st.join("\n")}),NOTE)};
+function newPwDlg(){const f=$("frm");f.onsubmit=null;f.innerHTML=`<h3 style="margin:0">新しいパスワードを設定</h3><label for="n_p">新しいパスワード(8文字以上)</label><input id="n_p" type="password" autocomplete="new-password"><p class="note" id="n_m"></p><div style="display:flex;gap:8px"><button class="btn" type="button" id="n_ok">設定する</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
+ $("n_ok").onclick=async()=>{const p=$("n_p").value;if(p.length<8){$("n_m").textContent="8文字以上にしてください";return}const{error}=await sb.auth.updateUser({password:p});if(error)$("n_m").textContent="設定できません:"+jerr(error);else{$("dlg").close();toast("パスワードを変更しました");history.replaceState(null,"",location.pathname)}};
+ $("dlg").showModal()}
+function editPost(t,id){if(!me)return;const isS=t=="s",x=(isS?D.spots:D.courses).find(v=>v.id==id);if(!x||x.user_id!=me.id)return;
+ if(isS)form("スポットを編集",[{k:"pf",l:"都道府県",t:"sel",o:PFO,v:pf(x.pref)},{k:"place",l:"市区町村",v:x.place},{k:"cat",l:"種類",t:"sel",o:CATS,v:x.cat},{k:"name",l:"名前",v:x.name},{k:"img",l:"画像(選ぶと差し替え)",t:"file"},{k:"cost",l:"コスト(円)",t:"number",v:x.cost},{k:"note",l:"一言",v:x.note}],async v=>{
+  if(!v.name.trim()){toast("名前を入力してください");return}
+  toast("更新中…");const row={pref:pk(v.pf),place:v.place.trim().slice(0,40),cat:v.cat,name:v.name.trim().slice(0,60),cost:Math.max(0,Math.floor(+v.cost||0)),note:v.note.slice(0,300)};
+  if(v.img){const u=await upImg(v.img);if(u)row.img_url=u}
+  const{error}=await sb.from("spots").update(row).eq("id",id);if(error){toast("更新できませんでした:"+error.message);return}toast("更新しました");await loadPub();render()},NOTE,"更新する");
+ else form("モデルコースを編集",[{k:"title",l:"タイトル",v:x.title},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:pf(x.pref)},{k:"place",l:"メインの市区町村",v:x.place},{k:"days",l:"日数",t:"number",v:x.days},{k:"budget",l:"予算(円)",t:"number",v:x.budget},{k:"genre",l:"ジャンル",t:"sel",o:GEN,v:x.genre},{k:"stops",l:"立ち寄り先(1行に1か所)",t:"area",v:(Array.isArray(x.stops)?x.stops:[]).join("\n")}],async v=>{
+  const st=v.stops.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30).map(s=>s.slice(0,80));if(!v.title.trim()||!st.length){toast("タイトルと立ち寄り先を入力してください");return}
+  const{error}=await sb.from("courses").update({title:v.title.trim().slice(0,60),pref:pk(v.pf),place:v.place.trim().slice(0,40),days:Math.min(30,Math.max(1,Math.floor(+v.days||1))),budget:Math.max(0,Math.floor(+v.budget||0)),genre:v.genre,stops:st}).eq("id",id);
+  if(error){toast("更新できませんでした:"+error.message);return}toast("更新しました");await loadPub();render()},NOTE,"更新する")}
 nav();render();
-if(sb){loadPub().then(render);sb.auth.onAuthStateChange((ev,ses)=>{setTimeout(async()=>{me=ses?ses.user:null;await ensureProfile();await loadMine();render()},0)})}else{D.err="通信ライブラリを読み込めませんでした。ページを再読み込みしてください。";render()}
+if(sb){loadPub().then(render);sb.auth.onAuthStateChange((ev,ses)=>{if(ev=="PASSWORD_RECOVERY")setTimeout(newPwDlg,400);setTimeout(async()=>{me=ses?ses.user:null;await ensureProfile();await loadMine();render()},0)})}else{D.err="通信ライブラリを読み込めませんでした。ページを再読み込みしてください。";render()}
 </script></body></html>

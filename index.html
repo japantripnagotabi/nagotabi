@@ -56,7 +56,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:var(--c)}
 h2{font-size:17px;margin:18px 0 4px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.map .chips{margin:0 0 6px}.note{font-size:13px;color:var(--mut);margin:6px 0}.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0 0 0 10px}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--navy);color:var(--on);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90vw}</style></head><body>
+.map .chips{margin:0 0 6px}.note{font-size:13px;color:var(--mut);margin:6px 0}.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0 0 0 10px}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--navy);color:var(--on);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90vw}.foot{max-width:640px;margin:0 auto;padding:4px 18px 8px;font-size:12px;text-align:center}.foot a{color:var(--mut)}</style></head><body>
 <header><h1>なごたび<small>日本全国 試作版</small></h1></header>
 <main class="tabs">
 <section id="t0" class="on">
@@ -93,6 +93,7 @@ h2{font-size:17px;margin:18px 0 4px}
  <h2>いいね・保存した投稿</h2><div id="favs"></div></div>
 </section>
 </main>
+<footer class="foot"><a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a></footer>
 <button class="btn fab" id="fab">+ 投稿する</button>
 <nav id="nav"></nav>
 <div id="toast"></div>
@@ -149,7 +150,7 @@ async function ensureProfile(){if(!me)return;const{data}=await sb.from("profiles
  const name=((me.user_metadata&&me.user_metadata.name)||"旅人").slice(0,20),{error}=await sb.from("profiles").insert({id:me.id,name});if(!error)D.names[me.id]=name}
 /* ---- ログイン ---- */
 function authDlg(){const f=$("frm");f.onsubmit=null;
- f.innerHTML=`<h3 style="margin:0">ログイン / 新規登録</h3><label for="a_e">メールアドレス</label><input id="a_e" type="email" autocomplete="email"><label for="a_p">パスワード(8文字以上)</label><input id="a_p" type="password" autocomplete="current-password"><label for="a_n">ニックネーム(新規登録のとき・20文字まで)</label><input id="a_n" maxlength="20"><p class="note" id="a_m"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="a_in">ログイン</button><button class="btn sub" type="button" id="a_up">新規登録</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
+ f.innerHTML=`<h3 style="margin:0">ログイン / 新規登録</h3><label for="a_e">メールアドレス</label><input id="a_e" type="email" autocomplete="email"><label for="a_p">パスワード(8文字以上)</label><input id="a_p" type="password" autocomplete="current-password"><label for="a_n">ニックネーム(新規登録のとき・20文字まで)</label><input id="a_n" maxlength="20"><p class="note">新規登録すると、<a href="terms.html" target="_blank">利用規約</a>と<a href="privacy.html" target="_blank">プライバシーポリシー</a>に同意したものとみなします。</p><p class="note" id="a_m"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="a_in">ログイン</button><button class="btn sub" type="button" id="a_up">新規登録</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
  const msg=t=>$("a_m").textContent=t;
  $("a_in").onclick=async()=>{msg("確認中…");const{error}=await sb.auth.signInWithPassword({email:$("a_e").value.trim(),password:$("a_p").value});if(error)msg("ログインできません:"+jerr(error));else $("dlg").close()};
  $("a_up").onclick=async()=>{msg("登録中…");const{data,error}=await sb.auth.signUp({email:$("a_e").value.trim(),password:$("a_p").value,options:{data:{name:$("a_n").value.trim().slice(0,20)||"旅人"}}});

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>なごたび 旅行アプリ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--fg:#1b2735;--mut:#6b7886;--line:#dde2e8;--gold:#b8860b;--goldbg:#fbf1d6;--navy:#1b2735;--on:#fff;
+--s0:#d5dae0;--s1:#e9b44c;--s2:#3b9ae1;--s3:#3fae6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a24;--card:#1b2735;--fg:#e8edf2;--mut:#93a1b0;--line:#2b394a;--gold:#e0b04a;--goldbg:#3a3015;--navy:#e8edf2;--on:#121a24;--s0:#34445a}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Zen Kaku Gothic New",system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6;padding-bottom:84px}
+header{padding:18px 18px 6px;max-width:640px;margin:auto}
+h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.04em}
+h1 small{font-size:12px;font-weight:400;color:var(--mut);margin-left:8px}
+main{max-width:640px;margin:auto;padding:8px 14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;max-width:160px;border:0;background:none;color:var(--mut);padding:10px 2px;font:inherit;font-size:12px;cursor:pointer}
+nav button b{display:block;font-size:20px;line-height:1.2}
+nav button.on{color:var(--gold);font-weight:700}
+.tabs>section{display:none}.tabs>section.on{display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--navy);color:var(--on);border-color:var(--navy)}
+.map{margin:10px 0}
+.map svg{width:100%;height:auto;display:block;max-height:62vh;margin:auto}
+.map path{fill:var(--s0);stroke:var(--card);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
+.map path.s1{fill:var(--s1)}.map path.s2{fill:var(--s2)}.map path.s3{fill:var(--s3)}
+.map path.sel{stroke:var(--gold);stroke-width:3}
+.map text{font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--fg)}
+.map text.s1{fill:#2b2000}.map text.s2,.map text.s3{fill:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.card h3{margin:0 0 2px;font-size:16px}
+.meta{font-size:12px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:flex-start}
+.ph{width:72px;height:72px;border-radius:10px;background:var(--goldbg);display:grid;place-items:center;font-size:30px;flex:none;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.grow{flex:1;min-width:0}
+.heart{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:0 2px}
+.heart.on{color:#d9435a}
+.btn{border:0;background:var(--navy);color:var(--on);border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.sub{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.bar{height:12px;border-radius:99px;background:var(--s0);overflow:hidden;margin:6px 0}
+.bar div{height:100%;background:var(--gold);width:0;transition:width .3s}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:var(--goldbg);color:var(--gold);margin-right:4px}
+.stops{margin:6px 0 0;padding-left:20px;font-size:14px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+select,input,textarea{width:100%;font:inherit;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:4;border-radius:99px;padding:12px 18px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,440px);background:var(--card);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.empty{color:var(--mut);text-align:center;padding:26px 0;font-size:14px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:var(--c)}
+h2{font-size:17px;margin:18px 0 4px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.map .chips{margin:0 0 6px}.note{font-size:13px;color:var(--mut);margin:6px 0}.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0 0 0 10px}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--navy);color:var(--on);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90vw}</style></head><body>
+<header><h1>なごたび<small>日本全国 試作版</small></h1></header>
+<main class="tabs">
+<section id="t0" class="on">
+ <div class="chips" id="crumb"></div>
+ <div class="map" id="map0"></div>
+ <div class="note" id="cap0"></div>
+ <div class="chips" id="cats"></div>
+ <div id="spots"></div>
+</section>
+<section id="t1">
+ <div class="filters">
+  <select id="fp"></select>
+  <select id="fg"><option value="">ジャンル 全て</option></select>
+  <select id="fb"><option value="0">予算 指定なし</option><option value="3000">~3,000円</option><option value="5000">~5,000円</option><option value="10000">~10,000円</option></select>
+  <select id="fd"><option value="0">日数 指定なし</option><option value="1">日帰り</option><option value="2">1泊2日</option><option value="3">2泊3日~</option></select>
+ </div>
+ <div id="courses"></div>
+</section>
+<section id="t2">
+ <div class="chips" id="days"></div>
+ <div id="sched"></div>
+ <p><button class="btn sub" id="addItem">+ 予定を追加</button></p>
+ <p><button class="btn" id="pubSched">このスケジュールをモデルコースに掲載</button></p>
+</section>
+<section id="t3">
+ <div id="acct"></div><div id="prof">
+ <div class="chips" id="pm"></div>
+ <div class="card"><h3><span id="ptt"></span> 踏破率 <span id="pct">0%</span></h3>
+  <div class="bar"><div id="barfill"></div></div>
+  <div class="meta" id="pcnt"></div></div>
+ <div class="map" id="map3"></div>
+ <div class="note" id="cap3">タップするたびに 未踏 → 通過 → 訪れた → 住んだ と切り替わります</div>
+ <div class="legend"><span style="--c:var(--s0)">未踏</span><span style="--c:var(--s1)">通過</span><span style="--c:var(--s2)">訪れた</span><span style="--c:var(--s3)">住んだ</span></div>
+ <h2>いいね・保存した投稿</h2><div id="favs"></div></div>
+</section>
+</main>
+<button class="btn fab" id="fab">+ 投稿する</button>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
+<script>
+const JSH={"北海道":{"d":"M909 132L898 134L897 137L900 140L904 139L909 136ZM899 102L893 102L888 99L883 99L863 122L855 128L855 132L858 134L860 133L863 128L868 126L870 122L882 111L888 110L893 106L899 105ZM983 51L979 50L975 52L965 62L960 65L955 65L951 61L951 58L949 56L947 64L943 66L939 72L935 72L934 77L931 80L926 82L924 85L919 86L922 90L919 94L916 93L911 97L911 103L914 103L918 98L922 97L943 76L948 78L960 69L969 66L974 61L982 60L984 57ZM712 45L710 50L713 53L715 53L716 47L715 45ZM855 106L852 105L847 108L831 123L827 125L824 125L816 119L815 115L811 115L806 112L799 112L794 105L779 93L765 79L754 58L743 42L739 39L733 39L727 45L726 49L727 59L730 68L730 84L723 101L722 113L719 116L713 117L710 120L708 132L710 140L707 148L703 151L699 151L695 146L688 146L678 138L673 137L670 140L670 143L674 155L664 165L658 164L654 167L650 167L645 174L643 181L643 192L645 195L654 201L654 206L646 216L645 224L647 230L652 234L655 233L659 229L662 221L667 216L675 216L680 220L685 218L689 214L682 206L679 200L676 198L670 198L666 196L660 190L662 182L669 175L672 174L678 175L683 179L685 183L684 191L686 193L689 192L697 182L705 178L713 176L721 177L753 205L764 213L768 214L771 209L774 198L780 187L796 174L811 168L818 171L830 171L833 168L839 169L848 162L858 158L857 155L853 155L847 148L846 144L850 140L842 135L843 124ZM710 33L705 34L705 39L708 41L711 37Z","c":[750,144]},"青森":{"d":"M689 237L683 239L673 229L669 229L663 236L661 241L661 245L663 247L672 243L677 243L680 247L672 263L670 263L667 260L667 258L663 255L661 256L661 260L658 263L655 263L655 244L652 241L648 242L645 239L643 239L642 242L639 244L641 252L638 258L635 261L626 261L620 268L622 270L622 277L633 278L640 275L645 275L648 280L658 278L661 282L659 288L660 293L666 291L687 289L688 286L684 284L679 277L679 264L682 252ZM635 185L630 186L628 192L630 195L634 191L636 187Z","c":[658,263]},"秋田":{"d":"M658 279L648 281L645 276L640 276L633 279L622 278L621 289L618 296L615 299L608 298L606 300L608 304L614 304L618 308L619 312L618 323L607 340L607 342L611 342L617 348L624 351L626 356L631 361L636 359L641 353L640 332L646 325L646 319L651 309L652 297L658 292L660 283Z","c":[632,313]},"岩手":{"d":"M688 289L666 292L663 294L658 293L653 297L652 309L647 319L647 325L641 332L642 353L640 357L649 362L657 371L663 370L667 362L671 362L675 365L688 353L693 344L696 333L696 320L690 292Z","c":[669,329]},"山形":{"d":"M611 343L606 343L601 355L587 368L593 374L592 378L596 382L597 386L588 392L585 404L588 408L593 408L597 413L608 414L611 403L618 398L624 389L631 372L631 362L625 356L624 352L617 349Z","c":[608,378]},"宮城":{"d":"M673 364L667 363L663 371L657 372L652 368L652 366L649 363L639 357L636 360L632 361L632 372L626 387L619 398L612 404L616 405L619 408L623 408L630 417L634 411L637 412L637 407L640 400L650 390L657 390L660 393L660 395L664 398L666 396L666 380L674 366Z","c":[642,384]},"新潟":{"d":"M543 371L535 377L530 383L529 387L532 387L533 389L529 396L538 393L544 386L540 386L538 384L544 372ZM587 369L585 371L579 387L572 394L553 402L537 419L534 420L528 426L522 428L514 428L496 434L496 445L497 446L502 440L506 440L511 444L517 444L524 440L530 440L534 446L534 455L537 455L541 452L545 453L547 446L555 443L559 447L561 440L558 435L560 432L561 425L568 422L578 422L580 414L586 408L584 404L586 394L591 388L594 388L596 386L595 382L591 378L592 374Z","c":[551,419]},"福島":{"d":"M638 414L634 412L630 418L627 416L626 412L623 409L619 409L613 405L611 405L611 409L608 415L597 414L593 409L587 408L581 414L578 423L568 423L562 425L561 432L559 435L562 440L559 448L561 451L567 451L576 446L591 443L597 447L599 450L600 458L607 464L615 460L621 465L623 465L633 450L637 441L639 428Z","c":[603,433]},"長野":{"d":"M530 441L524 441L517 445L511 445L506 441L502 441L496 447L495 452L491 456L489 462L486 464L484 474L480 483L469 489L473 493L477 503L477 511L473 518L473 522L484 524L496 520L498 518L499 511L503 508L503 500L505 496L513 490L516 492L516 495L518 496L527 496L527 493L524 488L524 483L528 475L528 472L521 470L519 468L519 465L526 457L533 455L533 446Z","c":[500,480]},"群馬":{"d":"M555 444L548 446L548 449L545 454L541 453L537 456L528 457L521 463L520 468L527 470L529 472L529 475L525 483L525 488L527 492L536 490L548 482L554 483L561 488L566 488L566 486L559 481L561 473L565 470L559 465L563 452L561 452Z","c":[543,469]},"栃木":{"d":"M591 444L588 444L586 446L579 446L567 452L564 452L560 465L564 467L566 470L562 473L560 481L566 485L568 489L574 492L577 488L582 485L592 484L596 479L596 471L599 469L600 459L598 455L598 450L595 446Z","c":[580,466]},"茨城":{"d":"M600 460L600 469L597 471L596 481L592 485L582 486L577 489L574 496L575 499L581 504L585 510L599 511L612 519L609 500L609 490L612 480L621 468L621 466L615 461L607 465L602 460Z","c":[598,490]},"埼玉":{"d":"M528 493L528 497L537 503L542 502L556 509L573 509L574 493L567 489L561 489L554 484L548 483L542 488Z","c":[553,496]},"東京":{"d":"M616 710L610 712L609 721L612 724L614 724L620 719L619 712ZM645 702L642 703L638 710L634 710L631 708L627 709L627 711L631 714L632 721L635 722L638 720L640 710L645 706ZM689 687L696 693L694 698L696 700L705 700L705 697L700 692L697 685L691 685ZM538 503L538 506L543 514L551 519L559 518L567 526L569 526L575 517L572 511L556 510L545 504Z","c":[557,513]},"千葉":{"d":"M615 524L612 520L602 513L585 511L580 504L575 500L573 510L576 517L575 519L581 520L582 524L577 530L568 536L569 541L566 548L566 557L568 557L572 551L589 545L595 533L601 526L605 524Z","c":[585,528]},"山梨":{"d":"M514 491L507 495L504 500L504 513L502 522L505 524L506 529L509 532L511 532L514 520L516 520L521 525L530 525L536 521L542 514L536 503L527 497L526 498L516 496Z","c":[519,511]},"神奈川":{"d":"M532 524L532 537L534 540L541 533L548 530L552 530L556 533L557 541L559 542L563 539L562 532L566 525L559 519L551 520L546 516L542 515L536 522Z","c":[548,527]},"静岡":{"d":"M467 543L467 545L471 545L471 548L473 550L482 552L488 556L493 556L493 554L500 549L505 542L510 541L515 536L522 536L526 542L522 543L520 546L520 563L523 563L530 557L535 547L535 543L531 537L532 526L521 526L516 521L514 521L513 530L511 533L509 533L505 529L504 524L501 522L503 510L500 511L499 518L496 521L483 525L482 528Z","c":[502,538]},"愛知":{"d":"M440 508L434 516L436 522L439 522L441 525L439 528L439 539L442 541L441 536L443 533L447 537L455 537L458 539L457 543L447 546L447 549L462 547L466 545L466 543L482 526L482 524L473 523L472 519L465 520L461 516L456 515L452 510L447 507Z","c":[455,527]},"岐阜":{"d":"M485 465L472 459L464 459L460 464L456 460L453 460L453 464L447 472L449 476L448 485L432 483L425 485L424 489L428 495L428 498L424 510L427 510L434 515L440 507L447 506L452 509L456 514L461 515L465 519L472 518L476 511L476 503L472 493L468 489L479 483Z","c":[456,489]},"滋賀":{"d":"M421 486L418 487L417 492L413 494L407 492L406 496L401 499L403 503L399 513L399 518L405 527L408 525L418 526L423 521L423 507L426 502L427 495Z","c":[413,508]},"福井":{"d":"M447 473L435 465L429 458L426 458L416 468L415 471L418 478L418 481L416 483L413 482L410 486L401 489L396 489L389 485L389 492L392 496L401 498L405 496L407 491L413 493L417 491L417 487L419 485L423 487L426 483L429 482L448 484Z","c":[422,478]},"石川":{"d":"M487 403L465 404L462 407L457 419L455 436L443 448L429 457L435 464L446 471L450 468L452 464L453 452L457 438L463 430L471 427L471 423L468 423L466 421L466 418L468 416L473 416L477 413L481 413L487 407Z","c":[456,435]},"富山":{"d":"M463 431L458 438L455 447L454 459L456 459L459 463L464 458L472 458L485 464L487 463L490 456L494 452L496 446L494 435L488 435L482 441L478 442L467 434L469 429Z","c":[474,448]},"京都":{"d":"M366 474L366 481L370 482L372 485L370 488L365 488L364 491L381 505L382 507L380 510L385 516L388 516L390 518L393 529L403 531L404 527L398 518L398 513L402 503L401 500L392 497L388 492L388 486L384 486L381 483L384 475L382 472L375 474Z","c":[384,499]},"大阪":{"d":"M356 531L352 532L343 541L344 545L347 546L353 542L353 536L356 533ZM389 518L385 517L379 511L378 515L380 516L380 520L377 526L377 536L371 540L360 543L359 546L383 546L385 543L387 531L391 526Z","c":[379,532]},"奈良":{"d":"M402 531L394 531L391 527L389 529L386 538L386 543L384 546L384 554L380 556L378 560L378 571L387 572L391 568L398 566L400 559L400 551L402 548L408 546L408 544L402 540L404 535Z","c":[391,550]},"和歌山":{"d":"M360 547L361 551L358 553L359 556L355 562L364 574L363 580L376 592L381 593L386 589L389 584L385 577L385 573L378 572L376 570L377 560L379 556L383 554L383 547Z","c":[372,567]},"三重":{"d":"M429 512L425 511L424 521L418 527L408 526L405 528L405 535L403 540L407 542L409 546L407 548L402 549L399 566L391 569L386 573L386 577L389 581L395 575L405 572L408 569L409 563L411 561L435 561L437 556L436 552L423 539L425 533L435 523L433 516Z","c":[415,546]},"兵庫":{"d":"M347 472L347 488L345 490L342 490L341 494L333 502L333 514L347 515L362 527L376 526L379 520L377 512L381 507L363 491L365 487L370 487L371 484L365 481L364 473Z","c":[357,501]},"岡山":{"d":"M312 476L305 483L301 483L298 486L294 486L293 517L300 517L312 523L317 523L332 514L332 502L340 494L340 492L332 492L327 482L320 485Z","c":[313,500]},"鳥取":{"d":"M289 483L293 486L298 485L301 482L305 482L310 476L313 475L320 484L327 481L330 484L332 491L340 491L346 488L346 472L326 473L322 470L312 467L302 467L300 468L299 473L295 477L293 477ZM310 423L307 428L307 431L313 433L316 426L314 423Z","c":[321,478]},"島根":{"d":"M300 462L296 460L275 462L268 469L242 482L221 489L218 498L222 501L223 507L229 508L240 495L242 490L249 488L255 491L265 491L265 487L274 481L288 483L290 479L298 473L299 469L297 469L295 466Z","c":[260,481]},"広島":{"d":"M293 487L289 484L274 482L266 487L265 492L255 492L249 489L242 491L241 495L235 501L235 511L237 516L239 517L243 513L249 512L258 520L292 517Z","c":[267,502]},"山口":{"d":"M238 519L234 511L234 503L229 509L225 509L222 507L221 501L217 498L219 491L205 498L193 494L187 494L186 501L182 506L183 513L189 511L194 518L209 518L214 521L219 521L222 524L222 526L226 529L233 528Z","c":[210,509]},"香川":{"d":"M295 542L299 543L307 541L312 543L316 541L323 541L329 543L331 539L324 533L324 531L320 531L317 529L309 529L304 532L299 531L298 537Z","c":[312,536]},"徳島":{"d":"M338 565L338 544L336 542L332 541L329 544L323 542L316 542L312 544L303 542L297 544L295 552L303 557L308 556L311 559L310 565L316 574L326 567Z","c":[319,554]},"愛媛":{"d":"M296 544L290 544L285 540L274 541L270 537L269 532L264 532L254 540L253 545L250 548L226 555L225 557L234 557L237 563L237 569L234 574L233 584L241 585L241 576L246 575L254 569L254 561L263 562L267 556L276 548L294 551Z","c":[256,554]},"高知":{"d":"M310 559L308 557L303 558L294 552L276 549L268 556L263 563L254 562L255 569L246 576L242 576L243 582L239 592L250 598L251 594L255 589L261 585L272 573L286 568L294 568L298 570L304 576L307 582L310 583L315 577L315 574L309 565Z","c":[275,569]},"福岡":{"d":"M186 518L178 517L174 514L168 515L164 513L157 520L155 525L151 522L144 522L140 528L146 530L150 534L156 533L158 535L157 538L147 546L148 554L161 552L165 556L168 547L173 540L177 538L185 539L187 536L183 529L183 525Z","c":[164,532]},"佐賀":{"d":"M113 527L111 527L106 532L109 534ZM132 522L123 531L125 539L129 544L130 550L137 554L138 545L140 543L147 545L155 539L157 535L150 535L146 531L137 528L135 526L135 523ZM131 502L127 505L129 509L132 505ZM117 475L114 476L114 483L117 480ZM132 457L125 459L124 463L119 469L119 474L123 475L124 471L129 466Z","c":[136,537]},"長崎":{"d":"M140 580L137 579L132 581L130 579L130 576L127 575L120 582L119 589L122 589L131 583L134 583L138 586L140 584ZM67 546L67 551L71 554L73 552L76 552L75 548L73 548L71 545ZM92 535L85 540L86 544L94 541ZM119 529L116 532L115 536L120 541L120 543L118 545L115 545L113 548L113 554L118 560L115 569L119 568L125 563L131 563L134 566L131 571L133 573L136 572L142 567L142 564L140 561L134 561L132 559L136 555L129 550L128 544L124 539L122 529Z","c":[124,553]},"大分":{"d":"M173 541L165 557L169 562L174 554L178 554L181 559L182 576L184 578L188 578L191 583L198 580L204 580L205 585L207 585L211 579L209 570L210 564L209 561L202 559L199 556L199 553L209 547L209 539L207 537L200 536L195 538L187 537L185 540L177 539Z","c":[191,558]},"熊本":{"d":"M178 555L174 555L169 563L161 553L149 555L148 559L152 567L152 570L148 572L146 575L151 577L146 581L143 588L137 592L133 597L135 599L145 601L150 606L161 606L162 600L165 597L164 589L170 582L181 575L180 559Z","c":[158,578]},"宮崎":{"d":"M204 581L198 581L191 584L188 579L184 579L181 576L170 583L165 589L166 597L163 600L163 605L161 607L150 607L147 605L146 606L146 610L150 616L149 622L152 624L154 630L159 635L159 640L157 642L160 646L163 646L166 643L174 625L189 600L204 586Z","c":[172,606]},"鹿児島":{"d":"M145 672L140 675L136 684L131 688L131 694L134 693L136 688L142 682L145 676ZM123 591L125 603L124 607L120 611L123 618L123 625L117 632L114 632L114 639L123 644L123 650L127 650L130 647L128 637L130 629L136 623L142 624L144 627L142 631L140 631L138 628L135 629L135 632L140 639L140 644L132 654L129 654L128 656L131 657L146 654L152 649L149 646L149 643L152 640L157 641L158 635L153 630L151 624L148 622L149 616L145 610L145 602L135 600L133 598L128 599L126 597L126 591Z","c":[135,626]},"沖縄":{"d":"M24 774L18 775L17 777L21 779L24 776ZM40 753L38 763L42 765L44 760L43 754ZM86 731L84 730L81 734L75 733L58 736L57 738L62 741L63 745L67 745L70 740L75 740L78 737L83 736ZM108 685L107 688L109 693L112 696L117 696L119 694L119 688L117 684L114 683ZM872 587L864 591L859 596L857 596L856 593L853 592L852 594L854 599L852 601L846 601L841 604L841 608L834 613L835 619L842 619L842 613L847 609L847 607L850 604L861 601L865 597L868 597L872 591Z","c":[851,602]}};
+const SH={"西区":{"d":"M317 103L313 103L305 108L285 115L277 121L259 110L251 114L245 122L249 131L258 140L261 148L279 149L278 158L261 187L261 190L279 210L288 216L300 216L305 200L317 178L314 156L302 151L302 144L325 127L322 120L322 108Z","c":[288,155]},"北区":{"d":"M364 88L360 88L337 99L328 95L318 101L323 108L323 120L326 127L303 144L303 151L315 156L318 178L312 191L318 195L345 196L354 188L364 188L371 185L378 177L388 172L388 169L384 164L362 147L364 144L373 140L380 132L378 126L361 119Z","c":[344,147]},"守山区":{"d":"M576 75L571 72L568 60L551 63L534 57L526 71L508 71L497 93L484 92L480 94L470 105L463 120L446 124L442 128L439 136L379 134L373 141L364 145L364 148L384 163L390 172L407 178L423 187L450 183L461 180L466 176L476 176L485 181L515 188L521 183L519 169L517 169L511 179L502 179L498 175L495 168L494 157L484 147L489 136L503 126L509 115L515 109L531 99L553 89L561 93L566 93L568 83L574 79Z","c":[469,132]},"中村区":{"d":"M306 219L304 217L288 217L279 211L263 193L257 189L236 202L201 234L200 238L205 244L207 252L196 270L199 272L206 266L218 268L267 253L277 246L286 243L292 247L301 246L300 229Z","c":[248,231]},"中区":{"d":"M310 192L302 212L302 216L304 216L307 221L301 229L303 247L308 254L308 275L321 275L331 273L335 260L339 254L360 235L364 228L353 228L350 225L346 225L344 229L340 231L328 222L331 197L318 196Z","c":[323,235]},"東区":{"d":"M422 187L400 176L388 173L378 178L367 188L354 189L345 197L332 197L329 222L339 229L343 229L347 223L353 227L359 227L376 214L383 202L391 197L403 199L407 193L417 192L421 190Z","c":[368,200]},"千種区":{"d":"M461 182L458 181L446 185L426 187L417 193L407 194L403 200L391 198L383 203L377 214L371 220L364 224L364 227L366 228L353 245L376 246L378 251L382 254L387 252L389 246L394 246L399 249L403 249L407 246L414 246L419 254L425 254L439 264L446 261L459 260L464 238L470 233L468 226L456 224L453 218L446 214L452 205L460 203L462 199Z","c":[419,224]},"名東区":{"d":"M466 177L462 180L463 199L461 203L452 206L448 212L448 215L452 216L456 223L468 225L471 233L465 238L458 263L463 269L470 272L482 271L491 283L516 279L511 268L523 248L521 210L516 191L499 184L485 182L476 177Z","c":[489,228]},"昭和区":{"d":"M332 271L332 275L341 278L341 286L364 284L369 279L372 279L382 286L393 283L406 292L420 292L437 278L439 265L425 255L419 255L414 247L407 247L400 251L394 247L389 247L388 252L385 255L382 255L377 251L376 247L350 246L340 254Z","c":[386,268]},"中川区":{"d":"M143 321L155 321L176 307L183 310L183 322L194 317L201 320L200 334L204 339L206 339L206 327L220 324L229 319L233 314L251 316L268 324L285 324L289 299L289 285L307 281L307 254L302 247L293 249L286 244L277 247L267 254L218 269L206 267L197 273L195 268L204 256L205 251L175 247L169 233L155 233L150 246L150 251L162 256L161 269L151 279L150 304L145 307Z","c":[223,285]},"熱田区":{"d":"M340 278L330 274L308 276L308 281L306 283L290 285L287 323L298 324L304 334L315 334L324 324L333 324L340 306Z","c":[314,302]},"瑞穂区":{"d":"M341 287L341 306L334 325L346 337L353 336L376 323L381 323L394 330L397 333L397 338L411 337L415 334L420 323L420 317L414 303L419 293L406 293L393 284L382 287L372 280L369 280L364 285Z","c":[377,309]},"天白区":{"d":"M396 351L401 351L412 356L441 354L449 352L468 339L473 348L492 353L508 343L513 343L514 339L490 316L483 304L483 300L489 299L492 285L482 272L470 273L463 270L457 262L446 262L441 265L438 278L420 293L416 301L421 317L421 323L416 334L411 338L397 339Z","c":[454,315]},"港区":{"d":"M132 321L132 334L146 346L146 361L161 364L183 389L213 388L215 390L217 420L223 434L221 440L214 444L212 448L212 461L223 479L227 478L243 431L265 378L291 378L298 380L301 383L294 412L287 413L272 411L264 420L260 429L256 451L272 449L277 440L279 430L288 422L310 414L319 413L323 390L336 382L335 377L321 374L315 368L317 360L317 340L314 335L304 335L298 325L268 325L251 317L233 315L229 320L220 325L206 328L207 339L204 340L199 334L200 320L194 318L183 323L181 321L182 310L176 308L152 323Z","c":[236,370]},"南区":{"d":"M381 324L376 324L353 337L346 338L333 325L324 325L319 329L316 334L318 340L318 360L316 368L321 373L335 376L337 378L337 382L323 392L320 413L339 420L367 411L380 404L383 391L383 373L391 364L395 351L396 333Z","c":[354,368]},"緑区":{"d":"M515 345L508 344L492 354L473 349L468 341L465 341L449 353L441 355L412 357L401 352L395 352L392 364L384 373L384 391L381 404L367 412L342 419L341 422L351 427L367 448L388 447L395 452L397 457L414 454L418 458L419 467L422 467L431 461L437 454L439 431L456 425L459 422L462 408L464 406L496 407L498 392L514 364Z","c":[431,398]}};
+const PN=Object.keys(JSH);
+const pf=n=>n=="北海道"?n:n=="東京"?"東京都":(n=="京都"||n=="大阪")?n+"府":n+"県";
+const pk=d=>PN.find(n=>pf(n)==d);
+const WN=Object.keys(SH);
+const CITY={"北海道":"稚内市 . . 北見市 網走市/留萌市 旭川市 . . 根室市/小樽市 札幌市 夕張市 帯広市 釧路市/函館市 室蘭市 苫小牧市 . .","青森":". むつ市 ./五所川原市 青森市 ./弘前市 十和田市 八戸市","岩手":"二戸市 久慈市 ./盛岡市 . 宮古市/花巻市 遠野市 釜石市/北上市 奥州市 大船渡市/. 一関市 .","宮城":"栗原市 登米市 気仙沼市/大崎市 . 石巻市/仙台市 多賀城市 塩竈市/白石市 名取市 .","秋田":"能代市 大館市 鹿角市/男鹿市 秋田市 大仙市/由利本荘市 . 横手市/. . 湯沢市","山形":"酒田市 新庄市 ./鶴岡市 寒河江市 天童市/. 山形市 ./. 長井市 米沢市","福島":"喜多方市 福島市 相馬市/会津若松市 二本松市 ./. 郡山市 ./. 須賀川市 いわき市/. 白河市 .","茨城":". . 日立市 ./. 笠間市 水戸市 ./筑西市 つくば市 土浦市 鹿嶋市/古河市 常総市 取手市 .","栃木":". 日光市 那須塩原市 大田原市/. 鹿沼市 宇都宮市 真岡市/足利市 佐野市 栃木市 小山市","群馬":". 沼田市 . ./安中市 渋川市 . 桐生市/高崎市 前橋市 伊勢崎市 太田市/富岡市 . . 館林市","埼玉":"秩父市 熊谷市 . ./. 川越市 さいたま市 春日部市/狭山市 所沢市 川口市 越谷市/. . 草加市 .","千葉":". 松戸市 柏市 ./市川市 船橋市 成田市 銚子市/. 千葉市 . ./木更津市 市原市 . ./館山市 . .","東京":". 練馬区 板橋区 足立区 葛飾区/青梅市 武蔵野市 豊島区 台東区 江戸川区/八王子市 調布市 新宿区 千代田区 江東区/町田市 世田谷区 渋谷区 港区 中央区/. . 品川区 大田区 .","神奈川":"相模原市 . 川崎市 ./厚木市 大和市 横浜市 ./平塚市 茅ヶ崎市 藤沢市 鎌倉市 横須賀市/小田原市 . . . .","新潟":". . 村上市 ./佐渡市 . 新発田市 ./. 新潟市 三条市 ./. 長岡市 魚沼市 ./上越市 柏崎市 . 南魚沼市","富山":"氷見市 射水市 富山市 滑川市/高岡市 砺波市 . 魚津市/. 南砺市 . 黒部市","石川":". 輪島市 珠洲市/. 七尾市 ./かほく市 金沢市 ./白山市 能美市 小松市/. 加賀市 .","福井":"あわら市 坂井市 大野市/福井市 鯖江市 勝山市/越前市 . ./小浜市 敦賀市 .","山梨":"北杜市 韮崎市 山梨市 ./. 甲斐市 笛吹市 大月市/. 甲府市 . 都留市/. . . 富士吉田市","長野":". . 中野市 ./大町市 長野市 上田市 小諸市/松本市 岡谷市 諏訪市 佐久市/. 塩尻市 伊那市 ./. . 飯田市 .","岐阜":"飛騨市 高山市 . ./. 郡上市 . ./大垣市 岐阜市 関市 美濃加茂市/. 各務原市 多治見市 恵那市/. . 土岐市 中津川市","静岡":". . 藤枝市 富士市 御殿場市/浜松市 掛川市 静岡市 沼津市 熱海市/. 磐田市 焼津市 . 伊東市/. . . . 下田市","愛知":"一宮市 犬山市 春日井市 瀬戸市 新城市/津島市 名古屋市 日進市 豊田市 豊川市/半田市 東海市 刈谷市 岡崎市 豊橋市/. 常滑市 安城市 西尾市 蒲郡市","三重":". 桑名市 四日市市/伊賀市 亀山市 鈴鹿市/名張市 津市 ./. 松阪市 伊勢市/熊野市 尾鷲市 志摩市","滋賀":". 長浜市 米原市/. 彦根市 ./大津市 近江八幡市 東近江市/草津市 守山市 ./甲賀市 栗東市 .","京都":"京丹後市 宮津市 舞鶴市/. 福知山市 綾部市/亀岡市 京都市 ./長岡京市 宇治市 ./. 木津川市 .","大阪":"豊中市 吹田市 茨木市 高槻市/. 大阪市 寝屋川市 枚方市/. 堺市 東大阪市 八尾市/. 岸和田市 . ./. 泉佐野市 . .","兵庫":". . 豊岡市 . ./. . 丹波市 . ./姫路市 加古川市 三田市 宝塚市 伊丹市/. 明石市 神戸市 西宮市 尼崎市/. 洲本市 淡路市 芦屋市 .","奈良":"生駒市 奈良市 ./大和郡山市 天理市 ./香芝市 橿原市 桜井市/葛城市 御所市 ./. 五條市 .","和歌山":"和歌山市 紀の川市 橋本市/海南市 岩出市 ./有田市 . ./御坊市 . ./田辺市 . ./. 新宮市 .","鳥取":". . 鳥取市/. 倉吉市 ./境港市 米子市 .","島根":". . 出雲市 松江市/. 江津市 大田市 雲南市/益田市 浜田市 . 安来市","岡山":"新見市 真庭市 津山市 ./高梁市 総社市 岡山市 備前市/井原市 倉敷市 玉野市 瀬戸内市/笠岡市 . . .","広島":". . 三次市 庄原市 ./大竹市 廿日市市 広島市 東広島市 府中市/. 呉市 竹原市 三原市 尾道市/. . . . 福山市","山口":"長門市 萩市 . . ./下関市 宇部市 山口市 防府市 周南市/. . . 下松市 光市/. . . 柳井市 岩国市","徳島":". 阿波市 鳴門市/美馬市 吉野川市 徳島市/三好市 . 小松島市/. . 阿南市","香川":". . さぬき市 東かがわ市/. 高松市 . ./丸亀市 坂出市 . ./観音寺市 三豊市 善通寺市 .","愛媛":"今治市 西条市 新居浜市 四国中央市/松山市 東温市 . ./伊予市 大洲市 . ./八幡浜市 . . ./宇和島市 . . .","高知":". . 安芸市 室戸市/須崎市 土佐市 高知市 南国市/宿毛市 四万十市 土佐清水市 .","福岡":". 北九州市 ./宗像市 直方市 田川市/福岡市 飯塚市 ./春日市 筑紫野市 ./. 久留米市 ./. 柳川市 大牟田市","佐賀":"唐津市 . 鳥栖市/伊万里市 多久市 小城市/武雄市 佐賀市 ./嬉野市 鹿島市 .","長崎":"対馬市 . ./壱岐市 平戸市 ./. 佐世保市 大村市/五島市 西海市 諫早市/. 長崎市 雲仙市/. . 島原市","熊本":". 荒尾市 山鹿市 ./玉名市 合志市 菊池市 阿蘇市/天草市 宇土市 熊本市 ./. 八代市 人吉市 ./. 水俣市 . .","大分":"中津市 宇佐市 豊後高田市 ./日田市 由布市 別府市 杵築市/. 竹田市 大分市 ./. . 臼杵市 ./. . 佐伯市 .","宮崎":". . 延岡市/. . 日向市/えびの市 西都市 ./小林市 宮崎市 ./都城市 . ./. 日南市 串間市","鹿児島":"出水市 . ./薩摩川内市 姶良市 霧島市/. 鹿児島市 ./枕崎市 指宿市 鹿屋市/. . 西之表市/奄美市 . .","沖縄":"名護市 . ./. うるま市 ./宜野湾市 沖縄市 ./浦添市 . ./那覇市 豊見城市 ./糸満市 . ./宮古島市 . 石垣市"};
+const CATS=["観光地","グルメ","お土産"],EMO={"観光地":"🏯","グルメ":"🍜","お土産":"🎁"},ST=["未踏","通過","訪れた","住んだ"],GEN=["グルメ","歴史","街歩き","家族","自然"];
+const TABS=[["📍","スポット"],["🗺️","モデルコース"],["🗓️","スケジュール"],["👤","プロフィール"]];
+const cm={};
+const cityMap=p=>cm[p]||(cm[p]=(()=>{const rows=CITY[p].split("/").map(r=>r.split(" ")),lr=rows[rows.length-1],k=lr.indexOf(".");if(k>=0)lr[k]="その他";else lr.push("その他");
+ const cols=Math.max(...rows.map(r=>r.length)),sh={},names=[];rows.forEach((r,y)=>r.forEach((n,x)=>{if(n==".")return;names.push(n);const X=x*100+4,Y=y*80+4;sh[n]={d:`M${X} ${Y}h92v72h-92z`,c:[X+46,Y+36]}}));
+ return{names,sh,vb:`0 0 ${cols*100} ${rows.length*80}`,lab:1,fs:20,l:n=>n.replace(/市$/,"")}})());
+const cityNames=p=>cityMap(p).names.filter(n=>n!="その他");
+const NG={names:WN,sh:SH,vb:"125 50 465 440",lab:1,fs:14,l:n=>n.replace("区","")};
+const JP={names:PN,sh:JSH,t:pf,zooms:[["全国","0 20 1000 780"],["北日本","590 20 410 440"],["関東・中部","405 385 250 205"],["近畿・中四国","170 445 280 170"],["九州","95 495 140 175"],["沖縄","800 560 120 90"]]};
+const SB_URL="https://behrtjferrzdxkvtjmuh.supabase.co",SB_KEY="sb_publishable_z2dXCtBD9txWw__6BvO1qA_pcEpeDBi";
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yen=n=>n?Number(n).toLocaleString()+"円":"無料";
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let D={spots:[],courses:[],likes:{},names:{},err:"",loaded:false},me=null,mine={s:[],c:[]},status={},sched=lsGet("nagotabi-sched",[[],[],[]]);
+let tab=0,cat="",day=0,pm="jp",sp={p:"",c:"",w:""},zi={};
+const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4000)};
+const jerr=e=>/Invalid login/i.test(e.message)?"メールアドレスかパスワードが違います":/already registered/i.test(e.message)?"このメールアドレスは登録済みです":/at least|weak/i.test(e.message)?"パスワードは8文字以上にしてください":/rate limit/i.test(e.message)?"短時間に操作が多すぎます。しばらくしてからお試しください":e.message;
+const who=u=>esc(D.names[u]||"旅人");
+function nav(){$("nav").innerHTML=TABS.map((t,i)=>`<button class="${i==tab?"on":""}" data-i="${i}"><b>${t[0]}</b>${t[1]}</button>`).join("");
+ document.querySelectorAll(".tabs>section").forEach((s,i)=>s.classList.toggle("on",i==tab));
+ $("fab").style.display=tab<2?"block":"none";$("fab").textContent=tab?"+ コースを投稿":"+ スポットを投稿"}
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.i;nav();render();scrollTo(0,0)}};
+function drawMap(el,M,cls,on,sel){const box=$(el),z=M.zooms?(zi[el]||0):-1,vb=z>=0?M.zooms[z][1]:M.vb,w=+vb.split(" ")[2],fs=M.fs||w/26,showL=M.lab||z>0;
+ const ord=M.names.slice().sort((a,b)=>(sel&&sel(a)?1:0)-(sel&&sel(b)?1:0));
+ let h=M.zooms?`<div class="chips">`+M.zooms.map((q,i)=>`<button class="chip ${i==z?"on":""}" data-z="${i}">${q[0]}</button>`).join("")+`</div>`:"";
+ h+=`<svg viewBox="${vb}" role="img" aria-label="地図">`+ord.map(n=>{const k=cls(n);return `<path data-w="${n}" class="${k?"s"+k:""} ${sel&&sel(n)?"sel":""}" d="${M.sh[n].d}"><title>${M.t?M.t(n):n}</title></path>`}).join("")+
+ (showL?M.names.map(n=>{const k=cls(n);return `<text class="${k?"s"+k:""}" font-size="${fs}" x="${M.sh[n].c[0]}" y="${M.sh[n].c[1]}">${M.l?M.l(n):n}</text>`}).join(""):"")+`</svg>`;
+ box.innerHTML=h;box.querySelectorAll("path").forEach(p=>p.onclick=()=>on(p.dataset.w));
+ box.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{zi[el]=+b.dataset.z;drawMap(el,M,cls,on,sel)})}
+/* ---- データ読み込み ---- */
+async function loadPub(){if(!sb){D.err="通信ライブラリを読み込めませんでした。ページを再読み込みしてください。";return}
+ const [a,b,c,d]=await Promise.all([sb.from("spots").select("*").order("created_at",{ascending:false}).limit(300),sb.from("courses").select("*").order("created_at",{ascending:false}).limit(300),sb.from("like_counts").select("*"),sb.from("profiles").select("id,name").limit(2000)]);
+ D.err=(a.error||b.error)?"投稿を読み込めませんでした:"+(a.error||b.error).message:"";
+ D.spots=a.data||[];D.courses=b.data||[];D.likes={};(c.data||[]).forEach(r=>D.likes[r.kind[0]+r.target_id]=r.likes);
+ D.names={};(d.data||[]).forEach(r=>D.names[r.id]=r.name);D.loaded=true}
+async function loadMine(){mine={s:[],c:[]};status={};if(!me)return;
+ const [r,t]=await Promise.all([sb.from("reactions").select("kind,target_id"),sb.from("region_status").select("region,level")]);
+ (r.data||[]).forEach(x=>mine[x.kind[0]].push(x.target_id));(t.data||[]).forEach(x=>status[x.region]=x.level)}
+async function ensureProfile(){if(!me)return;const{data}=await sb.from("profiles").select("name").eq("id",me.id).maybeSingle();
+ if(data){D.names[me.id]=data.name;return}
+ const name=((me.user_metadata&&me.user_metadata.name)||"旅人").slice(0,20),{error}=await sb.from("profiles").insert({id:me.id,name});if(!error)D.names[me.id]=name}
+/* ---- ログイン ---- */
+function authDlg(){const f=$("frm");f.onsubmit=null;
+ f.innerHTML=`<h3 style="margin:0">ログイン / 新規登録</h3><label for="a_e">メールアドレス</label><input id="a_e" type="email" autocomplete="email"><label for="a_p">パスワード(8文字以上)</label><input id="a_p" type="password" autocomplete="current-password"><label for="a_n">ニックネーム(新規登録のとき・20文字まで)</label><input id="a_n" maxlength="20"><p class="note" id="a_m"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="a_in">ログイン</button><button class="btn sub" type="button" id="a_up">新規登録</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
+ const msg=t=>$("a_m").textContent=t;
+ $("a_in").onclick=async()=>{msg("確認中…");const{error}=await sb.auth.signInWithPassword({email:$("a_e").value.trim(),password:$("a_p").value});if(error)msg("ログインできません:"+jerr(error));else $("dlg").close()};
+ $("a_up").onclick=async()=>{msg("登録中…");const{data,error}=await sb.auth.signUp({email:$("a_e").value.trim(),password:$("a_p").value,options:{data:{name:$("a_n").value.trim().slice(0,20)||"旅人"}}});
+  if(error)msg("登録できません:"+jerr(error));else if(!data.session)msg("確認メールを送りました。メール内のリンクを開いてから、ログインしてください。");else $("dlg").close()};
+ $("dlg").showModal()}
+function acct(){$("acct").innerHTML=me?`<div class="card row"><div class="grow"><b>${who(me.id)}</b><div class="meta">${esc(me.email||"")}</div></div><button class="btn sub" id="renm">名前変更</button><button class="btn sub" id="lgout">ログアウト</button></div>`:`<div class="card"><h3>ログインして使う</h3><div class="meta">投稿・いいね・踏破記録にはログインが必要です。閲覧はログインなしでできます。</div><p><button class="btn" id="lgin">ログイン / 新規登録</button></p></div>`;
+ $("prof").style.display=me?"block":"none";
+ if($("lgin"))$("lgin").onclick=authDlg;
+ if($("lgout"))$("lgout").onclick=async()=>{await sb.auth.signOut()};
+ if($("renm"))$("renm").onclick=async()=>{const n=(prompt("新しいニックネーム(20文字まで)",D.names[me.id]||"")||"").trim().slice(0,20);if(!n)return;const{error}=await sb.from("profiles").update({name:n}).eq("id",me.id);if(error)toast(error.message);else{D.names[me.id]=n;render()}}}
+/* ---- カード ---- */
+function heart(t,id){const on=mine[t].includes(id);return `<button class="heart ${on?"on":""}" data-h="${t}${id}" aria-label="いいね・保存">${on?"♥":"♡"}</button>`}
+const acts=(t,x)=>`<div class="meta">投稿者:${who(x.user_id)}<button class="lnk" data-rep="${t}${x.id}">通報</button>${me&&me.id==x.user_id?`<button class="lnk" data-del="${t}${x.id}">削除</button>`:""}</div>`;
+function spotCard(s){const im=s.img_url&&String(s.img_url).startsWith("https://");return `<div class="card row"><div class="ph">${im?`<img src="${esc(s.img_url)}" loading="lazy" alt="">`:EMO[s.cat]}</div>
+ <div class="grow"><h3>${esc(s.name)}</h3><div class="meta"><span class="tag">${esc(s.cat)}</span>${pf(s.pref)} ${esc(s.place)} ・ ${yen(s.cost)}</div><div>${esc(s.note)}</div>${acts("s",s)}</div>
+ <div style="text-align:center">${heart("s",s.id)}<div class="meta">${D.likes["s"+s.id]||0}</div></div></div>`}
+function courseCard(c){const st=Array.isArray(c.stops)?c.stops:[];return `<div class="card"><div class="row"><div class="grow"><h3>${esc(c.title)}</h3>
+ <div class="meta"><span class="tag">${esc(c.genre)}</span>${pf(c.pref)} ${esc(c.place)} ・ ${c.days==1?"日帰り":c.days+"日間"} ・ 予算${yen(c.budget)}</div>${acts("c",c)}</div>
+ <div style="text-align:center">${heart("c",c.id)}<div class="meta">${D.likes["c"+c.id]||0}</div></div></div>
+ <ol class="stops">${st.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`}
+const inSel=x=>(!sp.p||x.pref==sp.p)&&(!sp.c||(sp.c=="その他"?!cityNames(sp.p).some(n=>x.place.startsWith(n)):x.place.startsWith(sp.c)))&&(!sp.w||x.place.includes(sp.w));
+const empty=t=>D.err?`<div class="empty">${esc(D.err)}</div>`:!D.loaded?`<div class="empty">読み込み中…</div>`:`<div class="empty">${t}</div>`;
+function render(){
+ if(tab==0){let M=JP,on=n=>{sp.p=sp.p==n?"":n;sp.c="";sp.w="";render()},sel=n=>n==sp.p;
+  if(sp.p&&sp.c=="名古屋市"){M=NG;on=n=>{sp.w=sp.w==n?"":n;render()};sel=n=>n==sp.w}
+  else if(sp.p){M=cityMap(sp.p);on=n=>{sp.c=sp.c==n?"":n;sp.w="";render()};sel=n=>n==sp.c}
+  drawMap("map0",M,n=>0,on,sel);
+  const cr=["日本"];if(sp.p)cr.push(pf(sp.p));if(sp.c)cr.push(sp.c);if(sp.w)cr.push(sp.w);
+  $("crumb").innerHTML=cr.map((x,i)=>`<button class="chip ${i==cr.length-1?"on":""}" data-cr="${i}">${x}</button>`).join("");
+  $("cap0").textContent=!sp.p?"都道府県をタップして絞り込み(もう一度タップで解除)":sp.c=="名古屋市"?"区をタップして絞り込み":"市区をタップして絞り込み"+(sp.p=="愛知"?"(名古屋市は区別に切り替わります)":"")+"。ない市町村は「その他」";
+  $("cats").innerHTML=["全て",...CATS].map(c=>`<button class="chip ${(c=="全て"?"":c)==cat?"on":""}" data-c="${c}">${c}</button>`).join("")+`<button class="chip" data-ref="1">↻ 更新</button>`;
+  const l=D.spots.filter(s=>inSel(s)&&(!cat||s.cat==cat));
+  $("spots").innerHTML=l.length?l.map(spotCard).join(""):empty(`${cr[cr.length-1]}の投稿はまだありません。最初の1件を投稿しましょう。`)}
+ if(tab==1){const b=+$("fb").value,d=+$("fd").value,g=$("fg").value,q=$("fp").value;
+  const l=D.courses.filter(c=>(!q||c.pref==pk(q))&&(!b||c.budget<=b)&&(!d||(d==3?c.days>=3:c.days==d))&&(!g||c.genre==g));
+  $("courses").innerHTML=l.length?l.map(courseCard).join(""):empty("条件に合うモデルコースがありません。")}
+ if(tab==2){$("days").innerHTML=sched.map((_,i)=>`<button class="chip ${i==day?"on":""}" data-d="${i}">${i+1}日目</button>`).join("")+`<button class="chip" id="addDay">+ 日を追加</button>`;
+  const it=sched[day].slice().sort((a,b)=>a.t.localeCompare(b.t));
+  $("sched").innerHTML=it.length?it.map(x=>`<div class="card row"><b style="width:52px">${esc(x.t)}</b><div class="grow">${esc(x.p)}</div><button class="heart" data-x="${sched[day].indexOf(x)}" aria-label="削除">✕</button></div>`).join(""):`<div class="empty">${day+1}日目の予定はまだありません。(この端末に保存されます)</div>`}
+ if(tab==3){acct();if(!me)return;
+  const jp=pm=="jp",M=jp?JP:NG,nm=M.names,hit=nm.filter(n=>(status[n]||0)>=2).length,any=nm.filter(n=>(status[n]||0)>0).length,p=Math.round(hit/nm.length*100),u=jp?"都道府県":"区";
+  $("pm").innerHTML=[["jp","日本"],["ng","名古屋市"]].map(a=>`<button class="chip ${pm==a[0]?"on":""}" data-pm="${a[0]}">${a[1]}</button>`).join("");
+  $("ptt").textContent=jp?"日本":"名古屋市";$("pct").textContent=p+"%";$("barfill").style.width=p+"%";
+  $("pcnt").textContent=`訪れた・住んだ ${hit}/${nm.length}${u} ・ 通過を含めると ${any}/${nm.length}${u}`;
+  drawMap("map3",M,n=>status[n]||0,async n=>{const v=((status[n]||0)+1)%4,old=status[n]||0;status[n]=v;$("cap3").textContent=`${jp?pf(n):n}:${ST[v]}`;render();
+   const{error}=await sb.from("region_status").upsert({user_id:me.id,region:n,level:v},{onConflict:"user_id,region"});if(error){status[n]=old;toast("保存できませんでした");render()}});
+  const fs=D.spots.filter(s=>mine.s.includes(s.id)),fc=D.courses.filter(c=>mine.c.includes(c.id));
+  $("favs").innerHTML=(fs.map(spotCard).join("")+fc.map(courseCard).join(""))||`<div class="empty">気になるスポットやコースの ♡ をタップすると、ここに集まります。</div>`}
+}
+/* ---- 操作 ---- */
+async function toggleLike(t,id){if(!me){authDlg();return}
+ const kind=t=="s"?"spot":"course",a=mine[t],i=a.indexOf(id),k=t+id;
+ if(i<0){a.push(id);D.likes[k]=(D.likes[k]||0)+1;render();const{error}=await sb.from("reactions").insert({user_id:me.id,kind,target_id:id});if(error){a.splice(a.indexOf(id),1);D.likes[k]--;render();toast(error.message)}}
+ else{a.splice(i,1);D.likes[k]=Math.max(0,(D.likes[k]||1)-1);render();const{error}=await sb.from("reactions").delete().match({user_id:me.id,kind,target_id:id});if(error){a.push(id);D.likes[k]++;render();toast(error.message)}}}
+document.addEventListener("click",async e=>{const q=s=>e.target.closest(s);
+ let x;
+ if(x=q("[data-h]")){toggleLike(x.dataset.h[0],+x.dataset.h.slice(1));return}
+ if(x=q("[data-rep]")){if(!me){authDlg();return}const t=x.dataset.rep[0],id=+x.dataset.rep.slice(1),r=prompt("通報の理由(任意・200文字まで)");if(r===null)return;
+  const{error}=await sb.from("reports").insert({user_id:me.id,kind:t=="s"?"spot":"course",target_id:id,reason:r.slice(0,200)});toast(error?"通報できませんでした":"通報しました。ご協力ありがとうございます");return}
+ if(x=q("[data-del]")){if(!confirm("この投稿を削除しますか?"))return;const t=x.dataset.del[0],id=+x.dataset.del.slice(1);
+  const{error}=await sb.from(t=="s"?"spots":"courses").delete().eq("id",id);if(error)toast(error.message);else{await loadPub();render();toast("削除しました")}return}
+ if(q("[data-ref]")){await loadPub();render();return}
+ if(x=q("[data-c]")){cat=x.dataset.c=="全て"?"":x.dataset.c;render();return}
+ if(x=q("[data-cr]")){const i=+x.dataset.cr;if(i<1)sp.p="";if(i<2)sp.c="";if(i<3)sp.w="";render();return}
+ if(x=q("[data-pm]")){pm=x.dataset.pm;render();return}
+ if(x=q("[data-d]")){day=+x.dataset.d;render();return}
+ if(x=q("[data-x]")){sched[day].splice(+x.dataset.x,1);lsSet("nagotabi-sched",sched);render();return}
+ if(e.target.id=="addDay"){sched.push([]);day=sched.length-1;lsSet("nagotabi-sched",sched);render()}});
+$("fp").innerHTML=`<option value="">都道府県 全て</option>`+PN.map(n=>`<option>${pf(n)}</option>`).join("");
+["fp","fb","fd","fg"].forEach(i=>$(i).onchange=render);
+$("fg").innerHTML+=GEN.map(g=>`<option>${g}</option>`).join("");
+const NOTE="投稿内容は全員に公開されます。人の顔がはっきり写った写真や、他の人の文章・写真の無断転載は投稿しないでください。";
+function form(title,fields,ok,note){const f=$("frm");f.innerHTML=`<h3 style="margin:0">${title}</h3>`+fields.map(x=>`<label for="f_${x.k}">${x.l}</label>`+(x.t=="sel"?`<select id="f_${x.k}">${x.o.map(o=>`<option ${o==x.v?"selected":""}>${o}</option>`).join("")}</select>`:x.t=="area"?`<textarea id="f_${x.k}" rows="4" placeholder="${x.ph||""}"></textarea>`:`<input id="f_${x.k}" type="${x.t||"text"}" ${x.t=="file"?'accept="image/*"':""} placeholder="${x.ph||""}" ${x.v!=null?`value="${esc(x.v)}"`:""}>`)).join("")+(note?`<p class="note">${note}</p>`:"")+
+ `<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" value="ok">投稿する</button><button class="btn sub" value="x" formnovalidate>キャンセル</button></div>`;
+ f.onsubmit=async e=>{if(e.submitter.value!="ok")return;const v={};for(const x of fields){const el=$("f_"+x.k);v[x.k]=x.t=="file"?await shrink(el.files[0]):el.value}ok(v)};$("dlg").showModal()}
+function shrink(f){return new Promise(r=>{if(!f)return r("");const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.78))};im.onerror=()=>r("");im.src=u})}
+async function upImg(d){const blob=await (await fetch(d)).blob(),path=`${me.id}/${Date.now()}.jpg`;
+ const{error}=await sb.storage.from("photos").upload(path,blob,{contentType:"image/jpeg"});if(error){toast("画像を保存できませんでした");return null}
+ return sb.storage.from("photos").getPublicUrl(path).data.publicUrl}
+const PFO=PN.map(pf),dpl=()=>sp.c&&sp.c!="その他"?sp.c+(sp.w||""):"";
+$("fab").onclick=()=>{if(!me){authDlg();return}
+ if(tab==0)form("スポットを投稿",[{k:"pf",l:"都道府県",t:"sel",o:PFO,v:pf(sp.p||"愛知")},{k:"place",l:"市区町村",ph:"例:名古屋市中区",v:dpl()},{k:"cat",l:"種類",t:"sel",o:CATS},{k:"name",l:"名前",ph:"例:コメダ珈琲 本店"},{k:"img",l:"画像",t:"file"},{k:"cost",l:"コスト(円)",t:"number",v:0},{k:"note",l:"一言",ph:"ここが良かった"}],async v=>{
+  if(!v.name.trim()){toast("名前を入力してください");return}
+  toast("投稿中…");const url=v.img?await upImg(v.img):null,row={pref:pk(v.pf),place:v.place.trim().slice(0,40),cat:v.cat,name:v.name.trim().slice(0,60),cost:Math.max(0,Math.floor(+v.cost||0)),note:v.note.slice(0,300),img_url:url};
+  const{error}=await sb.from("spots").insert(row);if(error){toast("投稿できませんでした:"+error.message);return}
+  toast("投稿しました");sp={p:row.pref,c:"",w:""};await loadPub();render()},NOTE);
+ else form("モデルコースを投稿",[{k:"title",l:"タイトル"},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:pf(sp.p||"愛知")},{k:"place",l:"メインの市区町村",ph:"例:名古屋市中区"},{k:"days",l:"日数",t:"number",v:1},{k:"budget",l:"予算(円)",t:"number",v:5000},{k:"genre",l:"ジャンル",t:"sel",o:GEN},{k:"stops",l:"立ち寄り先(1行に1か所)",t:"area"}],pubC,NOTE)};
+async function pubC(v){if(!me){authDlg();return}const st=v.stops.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30).map(s=>s.slice(0,80));if(!v.title.trim()||!st.length){toast("タイトルと立ち寄り先を入力してください");return}
+ const{error}=await sb.from("courses").insert({title:v.title.trim().slice(0,60),pref:pk(v.pf),place:v.place.trim().slice(0,40),days:Math.min(30,Math.max(1,Math.floor(+v.days||1))),budget:Math.max(0,Math.floor(+v.budget||0)),genre:v.genre,stops:st});
+ if(error){toast("投稿できませんでした:"+error.message);return}toast("投稿しました");await loadPub();tab=1;nav();render()}
+$("addItem").onclick=()=>{form("予定を追加",[{k:"t",l:"時刻",t:"time",v:"10:00"},{k:"p",l:"行き先・内容",ph:"例:名古屋城"}],v=>{if(!v.p.trim())return;sched[day].push({t:v.t||"00:00",p:v.p.trim().slice(0,80)});lsSet("nagotabi-sched",sched);render()})};
+$("pubSched").onclick=()=>{const st=sched.flatMap((d,i)=>d.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(x=>(sched.length>1?`${i+1}日目 `:"")+x.t+" "+x.p));
+ if(!st.length){toast("予定がありません");return}if(!me){authDlg();return}
+ form("モデルコースとして掲載",[{k:"title",l:"タイトル"},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:"愛知県"},{k:"place",l:"メインの市区町村",ph:"例:名古屋市中区"},{k:"budget",l:"予算(円)",t:"number",v:5000},{k:"genre",l:"ジャンル",t:"sel",o:GEN}],v=>pubC({...v,days:sched.length,stops:st.join("\n")}),NOTE)};
+nav();render();
+if(sb){loadPub().then(render);sb.auth.onAuthStateChange((ev,ses)=>{setTimeout(async()=>{me=ses?ses.user:null;await ensureProfile();await loadMine();render()},0)})}else{D.err="通信ライブラリを読み込めませんでした。ページを再読み込みしてください。";render()}
+</script></body></html>

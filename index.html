@@ -82,10 +82,11 @@ h2{font-size:17px;margin:18px 0 4px}
  <div id="courses"></div>
 </section>
 <section id="t2">
+ <div class="chips" id="trips"></div>
+ <div id="tripHead"></div>
  <div class="chips" id="days"></div>
  <div id="sched"></div>
- <p><button class="btn sub" id="addItem">+ 予定を追加</button></p>
- <p><button class="btn" id="pubSched">このスケジュールをモデルコースに掲載</button></p>
+ <div id="tripBtns"></div>
 </section>
 <section id="t3">
  <div id="acct"></div><div id="prof">
@@ -126,7 +127,8 @@ const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const yen=n=>n?Number(n).toLocaleString()+"円":"無料";
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let D={spots:[],courses:[],likes:{},names:{},err:"",loaded:false},me=null,mine={s:[],c:[]},status={},sched=lsGet("nagotabi-sched",[[],[],[]]);
+let D={spots:[],courses:[],likes:{},names:{},err:"",loaded:false},me=null,mine={s:[],c:[]},status={},trips=lsGet("nagotabi-trips",null),tid=null;
+if(!trips){const old=lsGet("nagotabi-sched",[]),n=old.reduce((a,d)=>a+(d||[]).length,0);trips=n?[{id:1,name:"マイ旅行",nights:Math.max(0,old.length-1),days:old.length,plan:old}]:[];lsSet("nagotabi-trips",trips)}
 let tab=0,cat="",day=0,sortBy="new",pm="jp",sp={p:"",c:"",w:""},zi={};
 const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4000)};
 const jerr=e=>/Invalid login/i.test(e.message)?"メールアドレスかパスワードが違います":/already registered/i.test(e.message)?"このメールアドレスは登録済みです":/at least|weak/i.test(e.message)?"パスワードは8文字以上にしてください":/rate limit/i.test(e.message)?"短時間に操作が多すぎます。しばらくしてからお試しください":e.message;
@@ -201,9 +203,7 @@ function render(){
   let l=D.courses.filter(c=>(!q||c.pref==pk(q))&&(!b||c.budget<=b)&&(!d||(d==3?c.days>=3:c.days==d))&&(!g||c.genre==g)&&(!kw||hit(kw,[c.title,c.place,pf(c.pref),c.genre,...(Array.isArray(c.stops)?c.stops:[])])));if(sortBy=="pop")l=l.slice().sort(byPop("c"));
   $("csort").innerHTML=sortChips();
   $("courses").innerHTML=l.length?l.map((c,i)=>courseCard(c,sortBy=="pop"?i+1:0)).join(""):empty("条件に合うモデルコースがありません。")}
- if(tab==2){$("days").innerHTML=sched.map((_,i)=>`<button class="chip ${i==day?"on":""}" data-d="${i}">${i+1}日目</button>`).join("")+`<button class="chip" id="addDay">+ 日を追加</button>`;
-  const it=sched[day].slice().sort((a,b)=>a.t.localeCompare(b.t));
-  $("sched").innerHTML=it.length?it.map(x=>`<div class="card row"><b style="width:52px">${esc(x.t)}</b><div class="grow">${esc(x.p)}</div><button class="heart" data-x="${sched[day].indexOf(x)}" aria-label="削除">✕</button></div>`).join(""):`<div class="empty">${day+1}日目の予定はまだありません。(この端末に保存されます)</div>`}
+ if(tab==2)renderTrips();
  if(tab==3){acct();if(!me)return;
   const jp=pm=="jp",M=jp?JP:NG,nm=M.names,hit=nm.filter(n=>(status[n]||0)>=2).length,any=nm.filter(n=>(status[n]||0)>0).length,p=Math.round(hit/nm.length*100),u=jp?"都道府県":"区";
   $("pm").innerHTML=[["jp","日本"],["ng","名古屋市"]].map(a=>`<button class="chip ${pm==a[0]?"on":""}" data-pm="${a[0]}">${a[1]}</button>`).join("");
@@ -233,8 +233,10 @@ document.addEventListener("click",async e=>{const q=s=>e.target.closest(s);
  if(x=q("[data-cr]")){const i=+x.dataset.cr;if(i<1)sp.p="";if(i<2)sp.c="";if(i<3)sp.w="";render();return}
  if(x=q("[data-pm]")){pm=x.dataset.pm;render();return}
  if(x=q("[data-d]")){day=+x.dataset.d;render();return}
- if(x=q("[data-x]")){sched[day].splice(+x.dataset.x,1);lsSet("nagotabi-sched",sched);render();return}
- if(e.target.id=="addDay"){sched.push([]);day=sched.length-1;lsSet("nagotabi-sched",sched);render()}});
+ if(x=q("[data-x]")){const t=cur();t.plan[day].splice(+x.dataset.x,1);saveTrips();render();return}
+ if(x=q("[data-ed]")){editItem(+x.dataset.ed);return}
+ if(x=q("[data-tr]")){tid=+x.dataset.tr;day=0;render();return}
+});
 $("fp").innerHTML=`<option value="">都道府県 全て</option>`+PN.map(n=>`<option>${pf(n)}</option>`).join("");
 ["fp","fb","fd","fg"].forEach(i=>$(i).onchange=render);["q0","q1"].forEach(i=>$(i).oninput=render);
 $("fg").innerHTML+=GEN.map(g=>`<option>${g}</option>`).join("");
@@ -257,10 +259,40 @@ $("fab").onclick=()=>{if(!me){authDlg();return}
 async function pubC(v){if(!me){authDlg();return}const st=v.stops.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30).map(s=>s.slice(0,80));if(!v.title.trim()||!st.length){toast("タイトルと立ち寄り先を入力してください");return}
  const{error}=await sb.from("courses").insert({title:v.title.trim().slice(0,60),pref:pk(v.pf),place:v.place.trim().slice(0,40),days:Math.min(30,Math.max(1,Math.floor(+v.days||1))),budget:Math.max(0,Math.floor(+v.budget||0)),genre:v.genre,stops:st});
  if(error){toast("投稿できませんでした:"+error.message);return}toast("投稿しました");await loadPub();tab=1;nav();render()}
-$("addItem").onclick=()=>{form("予定を追加",[{k:"t",l:"時刻",t:"time",v:"10:00"},{k:"p",l:"行き先・内容",ph:"例:名古屋城"}],v=>{if(!v.p.trim())return;sched[day].push({t:v.t||"00:00",p:v.p.trim().slice(0,80)});lsSet("nagotabi-sched",sched);render()})};
-$("pubSched").onclick=()=>{const st=sched.flatMap((d,i)=>d.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(x=>(sched.length>1?`${i+1}日目 `:"")+x.t+" "+x.p));
+
+const saveTrips=()=>lsSet("nagotabi-trips",trips),cur=()=>trips.find(t=>t.id==tid),tlabel=t=>t.nights==0&&t.days==1?"日帰り":`${t.nights}泊${t.days}日`;
+function renderTrips(){
+ if(!cur())tid=trips.length?trips[0].id:null;
+ $("trips").innerHTML=trips.map(t=>`<button class="chip ${t.id==tid?"on":""}" data-tr="${t.id}">${esc(t.name)}</button>`).join("")+`<button class="chip" id="newTrip">+ 新しい旅行</button>`;
+ $("newTrip").onclick=()=>tripDlg();
+ const t=cur();
+ if(!t){$("tripHead").innerHTML=`<div class="empty">旅行がまだありません。「+ 新しい旅行」から作成してください。<br>例:広島旅行(2泊3日)</div>`;$("days").innerHTML="";$("sched").innerHTML="";$("tripBtns").innerHTML="";return}
+ while(t.plan.length<t.days)t.plan.push([]);
+ if(day>=t.days)day=t.days-1;if(day<0)day=0;
+ $("tripHead").innerHTML=`<div class="card"><div class="row"><div class="grow"><h3>${esc(t.name)}</h3><div class="meta">${tlabel(t)} ・ 予定 ${t.plan.reduce((a,d)=>a+d.length,0)}件(この端末に保存されます)</div></div><button class="btn sub" id="trEdit">変更</button></div></div>`;
+ $("trEdit").onclick=()=>tripDlg(t);
+ $("days").innerHTML=Array.from({length:t.days},(_,i)=>`<button class="chip ${i==day?"on":""}" data-d="${i}">${i+1}日目</button>`).join("");
+ const it=t.plan[day].slice().sort((a,b)=>a.t.localeCompare(b.t));
+ $("sched").innerHTML=it.length?it.map(x=>`<div class="card row"><b style="width:52px">${esc(x.t)}</b><div class="grow">${esc(x.p)}</div><button class="heart" data-ed="${t.plan[day].indexOf(x)}" aria-label="編集">✎</button><button class="heart" data-x="${t.plan[day].indexOf(x)}" aria-label="削除">✕</button></div>`).join(""):`<div class="empty">${day+1}日目の予定はまだありません。</div>`;
+ $("tripBtns").innerHTML=`<p><button class="btn sub" id="addItem">+ ${day+1}日目に予定を追加</button></p><p><button class="btn" id="pubSched">この旅行をモデルコースとして掲載</button></p>`;
+ $("addItem").onclick=addItem;$("pubSched").onclick=pubTrip}
+function addItem(){const t=cur();if(!t)return;form(`${day+1}日目に予定を追加`,[{k:"t",l:"時刻",t:"time",v:"10:00"},{k:"p",l:"行き先・内容",ph:"例:平和記念公園"}],v=>{if(!v.p.trim())return;t.plan[day].push({t:v.t||"00:00",p:v.p.trim().slice(0,80)});saveTrips();render()},"","追加する")}
+function editItem(i){const t=cur(),x=t&&t.plan[day][i];if(!x)return;form("予定を編集",[{k:"t",l:"時刻",t:"time",v:x.t},{k:"p",l:"行き先・内容",v:x.p}],v=>{if(!v.p.trim())return;x.t=v.t||"00:00";x.p=v.p.trim().slice(0,80);saveTrips();render()},"","更新する")}
+function tripDlg(t){const f=$("frm");f.onsubmit=null;const nw=!t;
+ f.innerHTML=`<h3 style="margin:0">${nw?"新しい旅行":"旅行を編集"}</h3><label for="t_n">旅行の名前</label><input id="t_n" maxlength="30" placeholder="例:広島旅行" value="${esc(t?t.name:"")}"><label>期間(泊・日)</label><div style="display:flex;gap:6px;align-items:center"><input id="t_ni" type="number" min="0" max="29" style="width:84px" value="${t?t.nights:2}">泊<input id="t_dy" type="number" min="1" max="30" style="width:84px" value="${t?t.days:3}">日</div><p class="note" id="t_m">${nw?"":"日数を減らすと、なくなる日の予定も削除されます。"}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="t_ok">${nw?"作成する":"保存する"}</button>${nw?"":`<button class="btn sub" type="button" id="t_del">この旅行を削除</button>`}<button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
+ $("t_ni").oninput=()=>{const n=Math.max(0,Math.min(29,Math.floor(+$("t_ni").value||0)));$("t_dy").value=n+1};
+ $("t_dy").oninput=()=>{const d=Math.max(1,Math.min(30,Math.floor(+$("t_dy").value||1)));$("t_ni").value=d-1};
+ $("t_ok").onclick=()=>{const name=$("t_n").value.trim().slice(0,30),nights=Math.max(0,Math.min(29,Math.floor(+$("t_ni").value||0))),days=Math.max(1,Math.min(30,Math.floor(+$("t_dy").value||1)));
+  if(!name){$("t_m").textContent="旅行の名前を入力してください";return}
+  if(nw){const id=trips.reduce((a,x)=>Math.max(a,x.id),0)+1;trips.push({id,name,nights,days,plan:Array.from({length:days},()=>[])});tid=id;day=0}
+  else{const lost=t.plan.slice(days).reduce((a,d)=>a+d.length,0);if(lost&&!confirm(`${days+1}日目以降の予定${lost}件が削除されます。よろしいですか?`))return;t.name=name;t.nights=nights;t.days=days;t.plan=Array.from({length:days},(_,i)=>t.plan[i]||[])}
+  saveTrips();$("dlg").close();render()};
+ if($("t_del"))$("t_del").onclick=()=>{if(!confirm("この旅行と予定をすべて削除しますか?"))return;trips=trips.filter(x=>x.id!=t.id);saveTrips();$("dlg").close();render()};
+ $("dlg").showModal()}
+function pubTrip(){const t=cur();if(!t)return;
+ const st=t.plan.flatMap((d,i)=>d.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(x=>(t.days>1?`${i+1}日目 `:"")+x.t+" "+x.p));
  if(!st.length){toast("予定がありません");return}if(!me){authDlg();return}
- form("モデルコースとして掲載",[{k:"title",l:"タイトル"},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:"愛知県"},{k:"place",l:"メインの市区町村",ph:"例:名古屋市中区"},{k:"budget",l:"予算(円)",t:"number",v:5000},{k:"genre",l:"ジャンル",t:"sel",o:GEN}],v=>pubC({...v,days:sched.length,stops:st.join("\n")}),NOTE)};
+ form("モデルコースとして掲載",[{k:"title",l:"タイトル",v:t.name},{k:"pf",l:"都道府県",t:"sel",o:PFO,v:"愛知県"},{k:"place",l:"メインの市区町村",ph:"例:名古屋市中区"},{k:"budget",l:"予算(円)",t:"number",v:5000},{k:"genre",l:"ジャンル",t:"sel",o:GEN}],v=>pubC({...v,days:t.days,stops:st.join("\n")}),NOTE)}
 function newPwDlg(){const f=$("frm");f.onsubmit=null;f.innerHTML=`<h3 style="margin:0">新しいパスワードを設定</h3><label for="n_p">新しいパスワード(8文字以上)</label><input id="n_p" type="password" autocomplete="new-password"><p class="note" id="n_m"></p><div style="display:flex;gap:8px"><button class="btn" type="button" id="n_ok">設定する</button><button class="btn sub" value="x" formnovalidate>閉じる</button></div>`;
  $("n_ok").onclick=async()=>{const p=$("n_p").value;if(p.length<8){$("n_m").textContent="8文字以上にしてください";return}const{error}=await sb.auth.updateUser({password:p});if(error)$("n_m").textContent="設定できません:"+jerr(error);else{$("dlg").close();toast("パスワードを変更しました");history.replaceState(null,"",location.pathname)}};
  $("dlg").showModal()}
